@@ -1,0 +1,14 @@
+alias: ANENJI Notify when battery reaches 20% SOC
+description: Send a phone notification when battery SOC falls to 20% or below
+triggers:
+  - trigger: numeric_state
+    entity_id: sensor.closet_inverter_battery_capacity
+    below: 20
+
+actions:
+  - action: notify.mobile_app_fp4
+    data:
+      title: Battery low
+      message: Battery state of charge has reached {{ states('sensor.closet_inverter_battery_capacity') }}%.
+
+mode: single
