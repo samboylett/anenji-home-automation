@@ -1,0 +1,22 @@
+alias: ANENJI Notify when system is running on PV
+description: Notify when PV supplies the load without meaningful grid import or battery discharge
+triggers:
+  - trigger: template
+    value_template: >
+      {% set pv = states('sensor.closet_inverter_direct_pv_power') | float(0) %}
+      {% set load = states('sensor.closet_inverter_inverter_out_power') | float(0) %}
+      {% set grid = states('sensor.closet_inverter_grid_in_power') | float(0) %}
+      {% set discharge = states('sensor.closet_inverter_battery_discharge_power') | float(0) %}
+      {{ pv > 50 and pv >= load and grid < 50 and discharge < 50 }}
+    for:
+      minutes: 2
+
+actions:
+  - action: notify.mobile_app_fp4
+    data:
+      title: System running on PV
+      message: >
+        PV is supplying the house load. PV: {{ states('sensor.closet_inverter_direct_pv_power') }} W;
+        load: {{ states('sensor.closet_inverter_inverter_out_power') }} W.
+
+mode: single
