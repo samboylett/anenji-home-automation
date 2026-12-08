@@ -1,0 +1,20 @@
+alias: ANENJI End overnight grid charging
+description: Stop grid charging and restore normal output priority
+triggers:
+  - trigger: time
+    at: "05:59:00"
+
+actions:
+  - action: select.select_option
+    target:
+      entity_id: select.closet_inverter_set_charger_source_priority
+    data:
+      option: OSO
+
+  - action: select.select_option
+    target:
+      entity_id: select.closet_inverter_set_output_priority
+    data:
+      option: SBU
+
+mode: single

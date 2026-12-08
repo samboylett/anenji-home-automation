@@ -1,0 +1,28 @@
+alias: ANENJI Stop overnight grid charging at 80%
+description: Stop grid charging at 80% Monday to Saturday; leave Sunday to the schedule
+triggers:
+  - trigger: numeric_state
+    entity_id: sensor.closet_inverter_battery_capacity
+    above: 79.9
+
+conditions:
+  - condition: time
+    after: "00:01:00"
+    before: "05:59:00"
+  - condition: time
+    weekday:
+      - mon
+      - tue
+      - wed
+      - thu
+      - fri
+      - sat
+
+actions:
+  - action: select.select_option
+    target:
+      entity_id: select.closet_inverter_set_charger_source_priority
+    data:
+      option: OSO
+
+mode: single

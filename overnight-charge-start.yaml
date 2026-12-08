@@ -1,0 +1,20 @@
+alias: ANENJI Start overnight grid charging
+description: Start overnight grid charging; separate automation handles the weekday 80% limit
+triggers:
+  - trigger: time
+    at: "00:01:00"
+
+actions:
+  - action: select.select_option
+    target:
+      entity_id: select.closet_inverter_set_output_priority
+    data:
+      option: UTI
+
+  - action: select.select_option
+    target:
+      entity_id: select.closet_inverter_set_charger_source_priority
+    data:
+      option: SNU
+
+mode: single
