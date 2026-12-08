@@ -17,4 +17,9 @@ actions:
     data:
       option: SNU
 
+  - action: notify.mobile_app_fp4
+    data:
+      title: Overnight charging started
+      message: Grid charging has started. The inverter is set to UTI output priority and SNU charger source priority
+
 mode: single

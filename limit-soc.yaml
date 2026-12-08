@@ -25,4 +25,9 @@ actions:
     data:
       option: OSO
 
+  - action: notify.mobile_app_fp4
+    data:
+      title: Overnight charging limited to 80%
+      message: Grid charging has ended after reaching 80% charge. The inverter is set to OSO charger source priority
+
 mode: single

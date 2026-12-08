@@ -17,4 +17,9 @@ actions:
     data:
       option: SBU
 
+  - action: notify.mobile_app_fp4
+    data:
+      title: Overnight charging ended
+      message: Grid charging has ended. The inverter is set to SBU output priority and OSO charger source priority
+
 mode: single
