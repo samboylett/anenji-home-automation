@@ -16,6 +16,7 @@ The battery can be charged by:
 The following values are read only from home assistant:
 - `input_number.closet_overnight_charge_limit`: Battery capacity limit to charge to overnight on the grid
 - `input_number.closet_low_charge_alert`: Battery capacity to trigger an alert that the remaining capacity is getting low
+- `input_number.closet_battery_minimum_charge`: Minimum battery capacity before the battery must stop being used
 - `sensor.closet_inverter_battery_capacity`: The live battery capacity
 - `sensor.closet_inverter_direct_pv_power`: The power provided by the solar energy source
 - `sensor.closet_inverter_inverter_out_power`: The output power of the inverter
