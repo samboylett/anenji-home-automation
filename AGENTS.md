@@ -51,6 +51,10 @@ The following automations exist:
 
 - Notifies the user when the state of charge of the battery falls below `input_number.closet_low_charge_alert`
 
+### minimum-soc.yaml
+
+- Changes the output priority to `SUB` when battery capacity reaches or falls below `input_number.closet_battery_minimum_charge`
+
 ### limit-soc.yaml
 
 - Stops the battery from charging from the grid overnight after it reaches the value of `input_number.closet_overnight_charge_limit`
@@ -83,4 +87,4 @@ Sets `select.closet_inverter_set_charger_source_priority` to `SNU`
 - Notifies the user that overnight charging has ended
 
 Sets `select.closet_inverter_set_output_priority` to `SBU`
-Sets `select.closet_inverter_set_charger_source_priority` to `OSO` 
+Sets `select.closet_inverter_set_charger_source_priority` to `OSO`
