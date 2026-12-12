@@ -24,7 +24,14 @@ The following values are read only from home assistant:
 
 The following values can be set by the automations:
 - `select.closet_inverter_set_output_priority`: The input energy source to prioritise for the output
+    - Values:
+        - `UTI`: Grid only
+        - `SBU`: Solar, then battery, then grid
+        - `SUB`: Solar, then utility, then battery
 - `select.closet_inverter_set_charger_source_priority`: The energy source to prioritise for charging the battery
+    - Values:
+        - `SNU`: Solar and utility
+        - `OSO`: Only solar
 
 The following actions can be used by the automations:
 - `notify.mobile_app_fp4`: Notify the user on their phone
@@ -32,7 +39,8 @@ The following actions can be used by the automations:
 ## Inverter rules
 
 To charge overnight from the grid, the inverter must be set to the following values:
-- `select.closet_inverter_set_output_priority`
+- `select.closet_inverter_set_output_priority`: `UTI`
+- `select.closet_inverter_set_charger_source_priority`: `SNU` 
 
 ## Automations
 
