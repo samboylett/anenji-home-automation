@@ -1,9 +1,10 @@
-alias: ANENJI Stop overnight grid charging at 80%
-description: Stop grid charging at 80% Monday to Saturday; leave Sunday to the schedule
+alias: ANENJI Stop overnight grid charging at configured limit
+description: Stop grid charging at the configured limit Monday to Saturday; leave Sunday to the schedule
 triggers:
-  - trigger: numeric_state
-    entity_id: sensor.closet_inverter_battery_capacity
-    above: 79.9
+  - trigger: template
+    value_template: >
+      {{ states('sensor.closet_inverter_battery_capacity') | float(0)
+         >= states('input_number.closet_overnight_charge_limit') | float(80) }}
 
 conditions:
   - condition: time
@@ -27,7 +28,9 @@ actions:
 
   - action: notify.mobile_app_fp4
     data:
-      title: Overnight charging limited to 80%
-      message: Grid charging has ended after reaching 80% charge. The inverter is set to OSO charger source priority
+      title: Overnight charging limit reached
+      message: >
+        Grid charging has ended after reaching
+        {{ states('input_number.closet_overnight_charge_limit') }}% charge. The inverter is set to OSO charger source priority.
 
 mode: single
