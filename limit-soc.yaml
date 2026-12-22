@@ -3,10 +3,31 @@ description: Stop grid charging at the configured limit Monday to Saturday; leav
 triggers:
   - trigger: template
     value_template: >
-      {{ states('sensor.closet_inverter_battery_capacity') | float(0)
-         >= states('input_number.closet_overnight_charge_limit') | float(80) }}
+      {% if is_number(states('sensor.closet_inverter_battery_capacity')) and is_number(states('input_number.closet_overnight_charge_limit')) %}
+        {{ states('sensor.closet_inverter_battery_capacity') | float(0)
+           >= states('input_number.closet_overnight_charge_limit') | float(80) }}
+      {% else %} false {% endif %}
+  - trigger: template
+    id: state_unavailable
+    value_template: >
+      {{ not is_number(states('sensor.closet_inverter_battery_capacity')) or not is_number(states('input_number.closet_overnight_charge_limit')) }}
 
-conditions:
+actions:
+  - if:
+      - condition: trigger
+        id: state_unavailable
+    then:
+      - action: system_log.write
+        data:
+          level: warning
+          logger: anenji.automations
+          message: >-
+            limit-soc.yaml: numeric state unavailable for
+            {% for entity in ['sensor.closet_inverter_battery_capacity', 'input_number.closet_overnight_charge_limit'] %}
+              {% if not is_number(states(entity)) %}{{ entity }}={{ states(entity) }} {% endif %}
+            {% endfor %}
+      - stop: Waiting for valid states
+
   - condition: time
     after: "00:01:00"
     before: "05:59:00"
@@ -19,7 +40,6 @@ conditions:
       - fri
       - sat
 
-actions:
   - action: select.select_option
     target:
       entity_id: select.closet_inverter_set_charger_source_priority

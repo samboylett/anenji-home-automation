@@ -36,12 +36,23 @@ The following values can be set by the automations:
 
 The following actions can be used by the automations:
 - `notify.mobile_app_fp4`: Notify the user on their phone
+- `logbook.log`: Record automation events in the Home Assistant Logbook under ANENJI
+- `system_log.write`: Write warnings to the Home Assistant system log with logger `anenji.automations`
 
 ## Inverter rules
 
 To charge overnight from the grid, the inverter must be set to the following values:
 - `select.closet_inverter_set_output_priority`: `UTI`
 - `select.closet_inverter_set_charger_source_priority`: `SNU` 
+
+## State availability and logging
+
+- All automations record successful events in the Logbook.
+- Sensor-based triggers require numeric values for every reading they use. If a reading is unknown, unavailable, or nonnumeric, the automation writes a warning identifying the affected entities and skips the normal actions.
+- A separate template trigger detects invalid readings. When readings recover, the normal trigger evaluates again.
+- Scheduled automations check that both inverter priority controls have values. If either is unavailable or unknown, they log a warning and retry the check every minute.
+- The overnight start automation stops retrying at 05:59 to avoid starting grid charging outside the cheap-rate window. The end automation continues checking until the controls are available.
+- The scheduled retries check state availability. A service call that fails after the check is not retried automatically.
 
 ## Automations
 
@@ -58,10 +69,10 @@ The following automations exist:
 ### limit-soc.yaml
 
 - Stops the battery from charging from the grid overnight after it reaches the value of `input_number.closet_overnight_charge_limit`
-- Defaults to 80
+- Requires a valid numeric limit and battery reading before acting
 - Notifies the user that overnight charging has ended
 - Still allows charging from solar
-- Allows a full charge to 100% on 1 day per week (to allow the battery to balance)
+- Leaves Sunday unrestricted by this automation to allow a full balancing charge
 
 Sets `select.closet_inverter_set_charger_source_priority` to `OSO`
 

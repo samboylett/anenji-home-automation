@@ -3,15 +3,36 @@ description: Notify when PV supplies the load without meaningful grid import or 
 triggers:
   - trigger: template
     value_template: >
-      {% set pv = states('sensor.closet_inverter_direct_pv_power') | float(0) %}
-      {% set load = states('sensor.closet_inverter_inverter_out_power') | float(0) %}
-      {% set grid = states('sensor.closet_inverter_grid_in_power') | float(0) %}
-      {% set discharge = states('sensor.closet_inverter_battery_discharge_power') | float(0) %}
-      {{ pv > 50 and pv >= load and grid < 50 and discharge < 50 }}
+      {% if is_number(states('sensor.closet_inverter_direct_pv_power')) and is_number(states('sensor.closet_inverter_inverter_out_power')) and is_number(states('sensor.closet_inverter_grid_in_power')) and is_number(states('sensor.closet_inverter_battery_discharge_power')) %}
+        {% set pv = states('sensor.closet_inverter_direct_pv_power') | float(0) %}
+        {% set load = states('sensor.closet_inverter_inverter_out_power') | float(0) %}
+        {% set grid = states('sensor.closet_inverter_grid_in_power') | float(0) %}
+        {% set discharge = states('sensor.closet_inverter_battery_discharge_power') | float(0) %}
+        {{ pv > 50 and pv >= load and grid < 50 and discharge < 50 }}
+      {% else %} false {% endif %}
     for:
       minutes: 2
+  - trigger: template
+    id: state_unavailable
+    value_template: >
+      {{ not is_number(states('sensor.closet_inverter_direct_pv_power')) or not is_number(states('sensor.closet_inverter_inverter_out_power')) or not is_number(states('sensor.closet_inverter_grid_in_power')) or not is_number(states('sensor.closet_inverter_battery_discharge_power')) }}
 
 actions:
+  - if:
+      - condition: trigger
+        id: state_unavailable
+    then:
+      - action: system_log.write
+        data:
+          level: warning
+          logger: anenji.automations
+          message: >-
+            solar-notification.yaml: numeric state unavailable for
+            {% for entity in ['sensor.closet_inverter_direct_pv_power', 'sensor.closet_inverter_inverter_out_power', 'sensor.closet_inverter_grid_in_power', 'sensor.closet_inverter_battery_discharge_power'] %}
+              {% if not is_number(states(entity)) %}{{ entity }}={{ states(entity) }} {% endif %}
+            {% endfor %}
+      - stop: Waiting for valid states
+
   - action: notify.mobile_app_fp4
     data:
       title: System running on PV

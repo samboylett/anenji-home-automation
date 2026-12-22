@@ -5,6 +5,21 @@ triggers:
     at: "05:59:00"
 
 actions:
+  - repeat:
+      while:
+        - condition: template
+          value_template: "{{ not (has_value('select.closet_inverter_set_output_priority') and has_value('select.closet_inverter_set_charger_source_priority')) }}"
+      sequence:
+        - action: system_log.write
+          data:
+            level: warning
+            logger: anenji.automations
+            message: >-
+              overnight-charge-end.yaml: inverter control unavailable, retrying in one minute.
+              {% for entity in ['select.closet_inverter_set_output_priority', 'select.closet_inverter_set_charger_source_priority'] %}
+                {% if not has_value(entity) %}{{ entity }}={{ states(entity) }} {% endif %}
+              {% endfor %}
+        - delay: "00:01:00"
   - action: select.select_option
     target:
       entity_id: select.closet_inverter_set_charger_source_priority

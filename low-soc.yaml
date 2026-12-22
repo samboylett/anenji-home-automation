@@ -3,10 +3,31 @@ description: Send a phone notification when battery SOC falls below the configur
 triggers:
   - trigger: template
     value_template: >
-      {{ states('sensor.closet_inverter_battery_capacity') | float(0)
-         < states('input_number.closet_low_charge_alert') | float(0) }}
+      {% if is_number(states('sensor.closet_inverter_battery_capacity')) and is_number(states('input_number.closet_low_charge_alert')) %}
+        {{ states('sensor.closet_inverter_battery_capacity') | float(0)
+           < states('input_number.closet_low_charge_alert') | float(0) }}
+      {% else %} false {% endif %}
+  - trigger: template
+    id: state_unavailable
+    value_template: >
+      {{ not is_number(states('sensor.closet_inverter_battery_capacity')) or not is_number(states('input_number.closet_low_charge_alert')) }}
 
 actions:
+  - if:
+      - condition: trigger
+        id: state_unavailable
+    then:
+      - action: system_log.write
+        data:
+          level: warning
+          logger: anenji.automations
+          message: >-
+            low-soc.yaml: numeric state unavailable for
+            {% for entity in ['sensor.closet_inverter_battery_capacity', 'input_number.closet_low_charge_alert'] %}
+              {% if not is_number(states(entity)) %}{{ entity }}={{ states(entity) }} {% endif %}
+            {% endfor %}
+      - stop: Waiting for valid states
+
   - action: notify.mobile_app_fp4
     data:
       title: Battery low
