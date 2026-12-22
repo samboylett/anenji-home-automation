@@ -99,3 +99,12 @@ Sets `select.closet_inverter_set_charger_source_priority` to `SNU`
 
 Sets `select.closet_inverter_set_output_priority` to `SBU`
 Sets `select.closet_inverter_set_charger_source_priority` to `OSO`
+
+## Deployment
+
+- `deploy.py` uploads the six automation files in `src/` to Home Assistant.
+- Copy `.env.example` to `.env` and set the required `HA_URL` and `HA_TOKEN` values. The token must be an administrator's long-lived access token. The script reads both from this Git-ignored file.
+- Run `./deploy.py --dry-run` to inspect the deployment plan without writing changes. Run `./deploy.py` to deploy.
+- Existing automations are matched by exact alias and replaced using their existing IDs. New automations receive stable IDs derived from filenames. Duplicate aliases or conflicting IDs stop deployment.
+- Previous configurations are saved in `.deploy-backups/`, which is excluded from Git. Replacement briefly deletes and recreates the editor entry. If creation fails, the script attempts to restore that entry. Earlier successful deployments remain in place.
+- See [DEPLOY.md](DEPLOY.md) for environment setup, token handling, and recovery details.
