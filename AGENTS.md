@@ -58,15 +58,15 @@ To charge overnight from the grid, the inverter must be set to the following val
 
 The following automations exist:
 
-### low-soc.yaml
+### src/low-soc.yaml
 
 - Notifies the user when the state of charge of the battery falls below `input_number.closet_low_charge_alert`
 
-### minimum-soc.yaml
+### src/minimum-soc.yaml
 
 - Changes the output priority to `SUB` when battery capacity reaches or falls below `input_number.closet_battery_minimum_charge`
 
-### limit-soc.yaml
+### src/limit-soc.yaml
 
 - Stops the battery from charging from the grid overnight after it reaches the value of `input_number.closet_overnight_charge_limit`
 - Requires a valid numeric limit and battery reading before acting
@@ -76,11 +76,11 @@ The following automations exist:
 
 Sets `select.closet_inverter_set_charger_source_priority` to `OSO`
 
-### solar-notification.yaml
+### src/solar-notification.yaml
 
 - Notifies the user when the inverter is running only on solar
 
-### overnight-charge-start.yaml
+### src/overnight-charge-start.yaml
 
 Context: Electricity is cheap overnight, therefore this automation:
 
@@ -91,7 +91,7 @@ Context: Electricity is cheap overnight, therefore this automation:
 Sets `select.closet_inverter_set_output_priority` to `UTI`
 Sets `select.closet_inverter_set_charger_source_priority` to `SNU` 
 
-### overnight-charge-end.yaml
+### src/overnight-charge-end.yaml
 
 - Sets the inverter to only charge from solar
 - Sets the inverter to provide power primarily from solar, then the battery, and finally the grid
