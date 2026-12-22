@@ -13,4 +13,11 @@ actions:
     data:
       option: SUB
 
+  - action: logbook.log
+    data:
+      name: ANENJI
+      entity_id: select.closet_inverter_set_output_priority
+      message: >
+        Battery reached {{ states('sensor.closet_inverter_battery_capacity') }}% SOC. Output priority set to SUB.
+
 mode: single

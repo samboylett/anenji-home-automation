@@ -14,4 +14,11 @@ actions:
         Battery state of charge has reached {{ states('sensor.closet_inverter_battery_capacity') }}%,
         below the configured alert level of {{ states('input_number.closet_low_charge_alert') }}%.
 
+  - action: logbook.log
+    data:
+      name: ANENJI
+      entity_id: sensor.closet_inverter_battery_capacity
+      message: >
+        Battery low at {{ states('sensor.closet_inverter_battery_capacity') }}% SOC (alert threshold {{ states('input_number.closet_low_charge_alert') }}%).
+
 mode: single

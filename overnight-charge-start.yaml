@@ -22,4 +22,11 @@ actions:
       title: Overnight charging started
       message: Grid charging has started. The inverter is set to UTI output priority and SNU charger source priority
 
+  - action: logbook.log
+    data:
+      name: ANENJI
+      entity_id: select.closet_inverter_set_output_priority
+      message: >
+        Overnight charging started. Output priority set to UTI and charger priority to SNU.
+
 mode: single

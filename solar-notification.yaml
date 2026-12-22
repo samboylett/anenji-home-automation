@@ -19,4 +19,11 @@ actions:
         PV is supplying the house load. PV: {{ states('sensor.closet_inverter_direct_pv_power') }} W;
         load: {{ states('sensor.closet_inverter_inverter_out_power') }} W.
 
+  - action: logbook.log
+    data:
+      name: ANENJI
+      entity_id: sensor.closet_inverter_direct_pv_power
+      message: >
+        PV is supplying the house load. PV: {{ states('sensor.closet_inverter_direct_pv_power') }} W, load: {{ states('sensor.closet_inverter_inverter_out_power') }} W.
+
 mode: single

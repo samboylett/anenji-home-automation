@@ -33,4 +33,11 @@ actions:
         Grid charging has ended after reaching
         {{ states('input_number.closet_overnight_charge_limit') }}% charge. The inverter is set to OSO charger source priority.
 
+  - action: logbook.log
+    data:
+      name: ANENJI
+      entity_id: sensor.closet_inverter_battery_capacity
+      message: >
+        Grid charging stopped at {{ states('sensor.closet_inverter_battery_capacity') }}% SOC. Charger priority set to OSO.
+
 mode: single
