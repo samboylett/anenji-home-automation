@@ -1,17 +1,20 @@
 #!/usr/bin/env python3
 """Deploy this repository's automations to Home Assistant."""
 import argparse
+from contextlib import closing
 import json
 import os
 from pathlib import Path
 import sys
+import time
 from datetime import datetime, timezone
 from urllib.error import HTTPError, URLError
-from urllib.parse import quote
+from urllib.parse import quote, urlsplit, urlunsplit
 from urllib.request import Request, urlopen
 
 try:
     import yaml
+    import websocket
     from dotenv import dotenv_values
 except ImportError:
     sys.exit("Install dependencies first: python3 -m pip install -r requirements.txt")
@@ -25,6 +28,77 @@ FILES = (
     "overnight-charge-end.yaml",
     "solar-notification.yaml",
 )
+
+
+CATEGORY = "ANENJI"
+ICON = "mdi:generator-portable"
+
+
+class Registry:
+    """Home Assistant WebSocket connection for registry metadata."""
+
+    def __init__(self, url, token):
+        parts = urlsplit(url)
+        if parts.scheme not in ("http", "https") or not parts.netloc:
+            raise RuntimeError("HA_URL must be an http or https base URL")
+        ws_url = urlunsplit(("wss" if parts.scheme == "https" else "ws",
+                            parts.netloc, parts.path.rstrip("/") + "/api/websocket", "", ""))
+        self.socket = websocket.create_connection(ws_url, timeout=30)
+        self.next_id = 0
+        try:
+            if json.loads(self.socket.recv()).get("type") != "auth_required":
+                raise RuntimeError("Unexpected Home Assistant WebSocket greeting")
+            self.socket.send(json.dumps({"type": "auth", "access_token": token}))
+            if json.loads(self.socket.recv()).get("type") != "auth_ok":
+                raise RuntimeError("Home Assistant WebSocket authentication failed")
+        except Exception:
+            self.socket.close()
+            raise
+
+    def close(self):
+        self.socket.close()
+
+    def call(self, command, **fields):
+        self.next_id += 1
+        self.socket.send(json.dumps({"id": self.next_id, "type": command, **fields}))
+        while True:
+            response = json.loads(self.socket.recv())
+            if response.get("id") != self.next_id:
+                continue
+            if not response.get("success"):
+                raise RuntimeError(f"{command} failed: {response.get('error')}")
+            return response.get("result")
+
+    def ensure_category(self):
+        categories = self.call("config/category_registry/list", scope="automation")
+        matches = [item for item in categories if item["name"] == CATEGORY]
+        if len(matches) > 1:
+            raise RuntimeError(f"Multiple automation categories named {CATEGORY}")
+        if not matches:
+            return self.call("config/category_registry/create", scope="automation",
+                             name=CATEGORY, icon=ICON)["category_id"]
+        category = matches[0]
+        if category.get("icon") != ICON:
+            self.call("config/category_registry/update", scope="automation",
+                      category_id=category["category_id"], icon=ICON)
+        return category["category_id"]
+
+    def apply_metadata(self, automation_ids, category_id):
+        deadline = time.monotonic() + 30
+        while True:
+            entries = self.call("config/entity_registry/list")
+            entities = {str(entry["unique_id"]): entry["entity_id"] for entry in entries
+                        if entry.get("platform") == "automation"
+                        and entry["entity_id"].startswith("automation.")}
+            if all(key in entities for key in automation_ids):
+                break
+            if time.monotonic() >= deadline:
+                missing = [key for key in automation_ids if key not in entities]
+                raise RuntimeError(f"Automation registry entries not found: {missing}")
+            time.sleep(1)
+        for key in automation_ids:
+            self.call("config/entity_registry/update", entity_id=entities[key],
+                      categories={"automation": category_id}, icon=ICON)
 
 
 def main():
@@ -101,34 +175,39 @@ def main():
         print("Dry run complete. No changes made.")
         return
 
-    backup_dir = ROOT / ".deploy-backups"
-    backup_dir.mkdir(mode=0o700, exist_ok=True)
-    backup = backup_dir / (datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%S%fZ") + ".json")
-    fd = os.open(backup, os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600)
-    with os.fdopen(fd, "w") as stream:
-        json.dump({path: existing for _, path, existing, _ in plan}, stream, indent=2)
-    print(f"Backup saved to {backup}")
+    with closing(Registry(url, token)) as registry:
+        category_id = registry.ensure_category()
+        backup_dir = ROOT / ".deploy-backups"
+        backup_dir.mkdir(mode=0o700, exist_ok=True)
+        backup = backup_dir / (datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%S%fZ") + ".json")
+        fd = os.open(backup, os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600)
+        with os.fdopen(fd, "w") as stream:
+            json.dump({path: existing for _, path, existing, _ in plan}, stream, indent=2)
+        print(f"Backup saved to {backup}")
 
-    for filename, path, existing, payload in plan:
-        # The editor API merges top-level fields on POST. Remove the old entry
-        # first so obsolete fields cannot survive a replacement.
-        if existing is not None:
-            request("DELETE", path)
-        try:
-            request("POST", path, payload)
-        except Exception:
+        for filename, path, existing, payload in plan:
+            # The editor API merges top-level fields on POST. Remove the old entry
+            # first so obsolete fields cannot survive a replacement.
             if existing is not None:
-                try:
-                    request("POST", path, existing)
-                    print(f"Restored {filename} after failed deployment", file=sys.stderr)
-                except Exception as restore_error:
-                    print(f"Restore failed for {filename}: {restore_error}. Use {backup}", file=sys.stderr)
-            raise
-        print(f"Deployed {filename}")
+                request("DELETE", path)
+            try:
+                request("POST", path, payload)
+            except Exception:
+                if existing is not None:
+                    try:
+                        request("POST", path, existing)
+                        print(f"Restored {filename} after failed deployment", file=sys.stderr)
+                    except Exception as restore_error:
+                        print(f"Restore failed for {filename}: {restore_error}. Use {backup}", file=sys.stderr)
+                raise
+            print(f"Deployed {filename}")
+
+        registry.apply_metadata([payload["id"] for _, _, _, payload in plan], category_id)
+        print(f"Assigned {CATEGORY} and {ICON} to all deployed automations.")
 
 
 if __name__ == "__main__":
     try:
         main()
-    except (RuntimeError, ValueError, OSError, yaml.YAMLError) as error:
+    except (RuntimeError, ValueError, OSError, yaml.YAMLError, websocket.WebSocketException) as error:
         sys.exit(str(error))

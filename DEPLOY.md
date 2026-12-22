@@ -17,6 +17,8 @@ The script requires `HA_URL` and `HA_TOKEN` in the project’s `.env` file. Set 
 
 The script matches existing automations by exact alias and retains their IDs. New automations use stable IDs derived from filenames. Duplicate aliases and conflicting IDs stop deployment. Automations without an editable ID must be managed separately in Home Assistant.
 
+Deployment creates or updates the `ANENJI` automation category with icon `mdi:generator-portable`, then assigns that category and icon to each deployed automation. This metadata is stored in Home Assistant’s registries. Dry runs do not modify it.
+
 Before writing, the script saves the previous configurations in `.deploy-backups/`. Replacement deletes and recreates the editor entry with the same ID, so there is a brief interruption. If creation fails, the script attempts to restore that entry. Earlier successful deployments remain in place. The backup contains the original configurations for manual recovery.
 
 The Home Assistant editor configuration API must be available and the token must belong to an administrator. Prefer HTTPS when available. Do not commit the token or backups.
