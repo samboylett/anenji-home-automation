@@ -69,6 +69,49 @@ class Registry:
                 raise RuntimeError(f"{command} failed: {response.get('error')}")
             return response.get("result")
 
+    def plan_helpers(self, definitions, states):
+        stored = {item["id"]: item for item in self.call("input_number/list")}
+        entries = self.call("config/entity_registry/list")
+        registry = {entry["entity_id"]: entry for entry in entries}
+        live = {state["entity_id"]: state["state"] for state in states}
+        plan = []
+        for key, config in definitions.items():
+            entity_id = f"input_number.{key}"
+            if entity_id in live or entity_id in registry:
+                entry = registry.get(entity_id)
+                unique_id = str(entry["unique_id"]) if entry else key
+                if unique_id not in stored or (entry and entry.get("platform") != "input_number"):
+                    raise RuntimeError(f"{entity_id} is not an editable storage helper; update it in Home Assistant")
+                # Updating bounds can clamp the current value. Refuse if it cannot be preserved.
+                try:
+                    value = float(live[entity_id])
+                    in_range = config["min"] <= value <= config["max"]
+                except (KeyError, ValueError, TypeError):
+                    in_range = False
+                if not in_range:
+                    raise RuntimeError(f"Cannot preserve {entity_id} within the configured bounds")
+                print(f"Update settings for {entity_id}, preserving its value")
+                plan.append(("update", unique_id, config))
+            else:
+                if key in stored or any(entry.get("platform") == "input_number"
+                                        and str(entry["unique_id"]) == key for entry in entries):
+                    raise RuntimeError(f"{entity_id} exists under a different entity ID; resolve it in Home Assistant")
+                print(f"Create {entity_id} with default {config['initial']}%")
+                plan.append(("create", key, config))
+        return plan
+
+    def apply_helpers(self, plan):
+        for action, key, config in plan:
+            if action == "create":
+                result = self.call("input_number/create", **config)
+                if result["id"] != key:
+                    raise RuntimeError(f"Helper {key} was created with unexpected ID {result['id']}; review it in Home Assistant")
+                print(f"Created input_number.{key}")
+            else:
+                settings = {name: value for name, value in config.items() if name != "initial"}
+                self.call("input_number/update", input_number_id=key, **settings)
+                print(f"Updated settings for helper {key}")
+
     def ensure_category(self):
         categories = self.call("config/category_registry/list", scope="automation")
         matches = [item for item in categories if item["name"] == CATEGORY]
@@ -171,11 +214,15 @@ def main():
         plan.append((filename, path, existing, payload))
         print(f"{'Replace' if existing is not None else 'Create'} {filename} (ID {key})")
 
-    if args.dry_run:
-        print("Dry run complete. No changes made.")
-        return
+    with (ROOT / "helpers.yaml").open() as stream:
+        helpers = yaml.safe_load(stream)["input_number"]
 
     with closing(Registry(url, token)) as registry:
+        helper_plan = registry.plan_helpers(helpers, states)
+        if args.dry_run:
+            print("Dry run complete. No changes made.")
+            return
+        registry.apply_helpers(helper_plan)
         category_id = registry.ensure_category()
         backup_dir = ROOT / ".deploy-backups"
         backup_dir.mkdir(mode=0o700, exist_ok=True)

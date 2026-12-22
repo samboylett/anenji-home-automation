@@ -13,10 +13,12 @@ The battery can be charged by:
 
 ## Home Assistant Devices
 
-The following values are read only from home assistant:
+The following user-configurable helpers are read by the automations. Users can edit them under Devices & Services → Helpers.
 - `input_number.closet_overnight_charge_limit`: Battery capacity limit to charge to overnight on the grid
 - `input_number.closet_low_charge_alert`: Battery capacity to trigger an alert that the remaining capacity is getting low
 - `input_number.closet_battery_minimum_charge`: Minimum battery capacity before the battery must stop being used
+
+The following sensor values are read only from Home Assistant.
 - `sensor.closet_inverter_battery_capacity`: The live battery capacity
 - `sensor.closet_inverter_direct_pv_power`: The power provided by the solar energy source
 - `sensor.closet_inverter_inverter_out_power`: The output power of the inverter
@@ -104,6 +106,7 @@ Sets `select.closet_inverter_set_charger_source_priority` to `OSO`
 
 - `deploy.py` uploads the six automation files in `src/` to Home Assistant.
 - Copy `.env.example` to `.env` and set the required `HA_URL` and `HA_TOKEN` values. The token must be an administrator's long-lived access token. The script reads both from this Git-ignored file.
+- `helpers.yaml` documents the number helpers and their creation defaults. Deployment creates missing helpers using these defaults and syncs existing helper settings while preserving their values.
 - Run `./deploy.py --dry-run` to inspect the deployment plan without writing changes. Run `./deploy.py` to deploy.
 - Existing automations are matched by exact alias and replaced using their existing IDs. New automations receive stable IDs derived from filenames. Duplicate aliases or conflicting IDs stop deployment.
 - Deployment assigns every managed automation to the `ANENJI` automation category and sets both the category and entity icon to `mdi:generator-portable`. Category and icon metadata are managed through the Home Assistant registry.

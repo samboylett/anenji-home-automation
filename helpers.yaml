@@ -1,0 +1,26 @@
+# Settings for Home Assistant number helpers. Initial values apply only on creation.
+input_number:
+  closet_overnight_charge_limit:
+    name: Closet Overnight Charge Limit
+    icon: mdi:battery-charging-80
+    min: 0
+    max: 100
+    step: 1
+    unit_of_measurement: "%"
+    initial: 85
+  closet_low_charge_alert:
+    name: Closet Low Charge Alert
+    icon: mdi:battery-alert
+    min: 0
+    max: 100
+    step: 1
+    unit_of_measurement: "%"
+    initial: 20
+  closet_battery_minimum_charge:
+    name: Closet Battery Minimum Charge
+    icon: mdi:battery-10
+    min: 0
+    max: 100
+    step: 1
+    unit_of_measurement: "%"
+    initial: 15

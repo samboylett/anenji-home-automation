@@ -15,6 +15,8 @@ chmod 600 .env
 
 The script requires `HA_URL` and `HA_TOKEN` in the project’s `.env` file. Set `HA_URL` to your Home Assistant base URL, such as `http://192.168.55.123:8123`. The file is ignored by Git.
 
+The script reads `helpers.yaml`, creates missing number helpers with their documented defaults, and updates existing helper settings, including icons. Existing values are preserved. Deployment stops if a value cannot be preserved within the configured bounds or a helper is not editable through the helper API. Manage their values under Devices & Services → Helpers in Home Assistant. Dry runs report which helpers would be created or updated.
+
 The script matches existing automations by exact alias and retains their IDs. New automations use stable IDs derived from filenames. Duplicate aliases and conflicting IDs stop deployment. Automations without an editable ID must be managed separately in Home Assistant.
 
 Deployment creates or updates the `ANENJI` automation category with icon `mdi:generator-portable`, then assigns that category and icon to each deployed automation. This metadata is stored in Home Assistant’s registries. Dry runs do not modify it.
